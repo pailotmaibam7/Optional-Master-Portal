@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pailot Sociology Master Room v19.1 — Zero-Fail Dual-Engine UPSC CSE 2027</title>
+  <title>Pailot Sociology Master Room v20 — Zero-Fail Dual-Engine UPSC CSE 2027</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- jsPDF for reliable PDF downloads -->
@@ -647,7 +647,7 @@
               <div>
                 <div class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/60 px-2.5 py-0.5 rounded-full mb-1.5">✨ Authentic UPSC Format</div>
                 <h3 class="font-extrabold text-base sm:text-lg">AI Generate 250-Mark UPSC Paper (Q1–Q8)</h3>
-                <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Builds Section A (Q1 compulsory 5×10M, Q2–Q4) &amp; Section B (Q5 compulsory 5×10M, Q6–Q8) from your PYQ Vault.</p>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Builds 28 questions (Q1–Q8 numbering): Section A (Q1a–e 5×10M, Q2a–c 20M, Q3a–c 20M, Q4a–c 20M) &amp; Section B (Q5a–e 5×10M, Q6a–c 20M, Q7a–c 20M, Q8a–c 20M) — 10M &amp; 20M only, zero 15M.</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <select id="fullMockPaper" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
@@ -682,6 +682,13 @@
               <div class="flex flex-wrap items-center gap-2">
                 <label class="text-xs font-semibold text-slate-500">Questions:</label>
                 <input id="mockCountInput" type="number" min="1" max="50" value="5" class="w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                <label class="text-xs font-semibold text-slate-500">Marks:</label>
+                <select id="mockMarkScheme" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
+                  <option value="mixed_10_20" selected>Mixed (10M &amp; 20M)</option>
+                  <option value="10">All 10M (150w)</option>
+                  <option value="20">All 20M (300w)</option>
+                  <option value="15">All 15M (250w)</option>
+                </select>
                 <button onclick="generateCustomMock()" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold">Generate Custom Mock</button>
               </div>
             </div>
@@ -1880,12 +1887,10 @@
         const doc = new jsPDF({ unit: 'pt', format: 'a4' });
         const W = 595.28;
         const H = 841.89;
-        const testCode = String(mock.id || '').replace(/[^0-9]/g, '').slice(-4) || '3343';
+        const testCode = String(mock.id || '').replace(/[^0-9]/g, '').slice(-4) || '3346';
         const paperLabel = mock.paper === 'II' ? 'PAPER II' : 'PAPER I';
         const dateStr = new Date(mock.createdAt || Date.now()).toLocaleDateString('en-IN');
 
-        // Use Times / Georgia-serif feel for body & question text (closest standard PDF serif to Vision IAS QCAB)
-        // and Helvetica for compact index/header labels, with clean Unicode/ASCII fallback.
         const cleanPdf = (str) => String(str || '')
           .replace(/[’‘]/g, "'")
           .replace(/[“”]/g, '"')
@@ -1898,51 +1903,49 @@
         const rawQs = Array.isArray(mock.questions) ? mock.questions : [];
         const isFull250 = rawQs.length === 28 && Number(mock.totalMarks) === 250;
         const slots250 = [
-          '1.(a)', '1.(b)', '1.(c)', '1.(d)', '1.(e)',
-          '2.(a)', '2.(b)', '2.(c)',
-          '3.(a)', '3.(b)', '3.(c)',
-          '4.(a)', '4.(b)', '4.(c)',
-          '5.(a)', '5.(b)', '5.(c)', '5.(d)', '5.(e)',
-          '6.(a)', '6.(b)', '6.(c)',
-          '7.(a)', '7.(b)', '7.(c)',
-          '8.(a)', '8.(b)', '8.(c)'
+          { label: '1.(a)', section: 'A', marks: 10 }, { label: '1.(b)', section: 'A', marks: 10 }, { label: '1.(c)', section: 'A', marks: 10 }, { label: '1.(d)', section: 'A', marks: 10 }, { label: '1.(e)', section: 'A', marks: 10 },
+          { label: '2.(a)', section: 'A', marks: 20 }, { label: '2.(b)', section: 'A', marks: 20 }, { label: '2.(c)', section: 'A', marks: 10 },
+          { label: '3.(a)', section: 'A', marks: 20 }, { label: '3.(b)', section: 'A', marks: 20 }, { label: '3.(c)', section: 'A', marks: 10 },
+          { label: '4.(a)', section: 'A', marks: 20 }, { label: '4.(b)', section: 'A', marks: 20 }, { label: '4.(c)', section: 'A', marks: 10 },
+          { label: '5.(a)', section: 'B', marks: 10 }, { label: '5.(b)', section: 'B', marks: 10 }, { label: '5.(c)', section: 'B', marks: 10 }, { label: '5.(d)', section: 'B', marks: 10 }, { label: '5.(e)', section: 'B', marks: 10 },
+          { label: '6.(a)', section: 'B', marks: 20 }, { label: '6.(b)', section: 'B', marks: 20 }, { label: '6.(c)', section: 'B', marks: 10 },
+          { label: '7.(a)', section: 'B', marks: 20 }, { label: '7.(b)', section: 'B', marks: 20 }, { label: '7.(c)', section: 'B', marks: 10 },
+          { label: '8.(a)', section: 'B', marks: 20 }, { label: '8.(b)', section: 'B', marks: 20 }, { label: '8.(c)', section: 'B', marks: 10 }
         ];
 
-        // Support ANY number of questions (1 to N) and dynamically compute total marks & pages
         const qList = rawQs.map((q, idx) => {
-          const label = isFull250 ? slots250[idx] : `Q${idx + 1}.`;
-          const m = Number(q.marks) || 10;
+          const slot = isFull250 ? slots250[idx] : null;
+          const label = q.label || (slot ? slot.label : `Q${idx + 1}.`);
+          const m = slot ? slot.marks : (Number(q.marks) || 10);
           const pagesForQ = m >= 20 ? 4 : (m === 15 ? 3 : 2);
-          const section = q.section || (isFull250 ? (idx < 14 ? 'A' : 'B') : (idx < Math.ceil(rawQs.length / 2) ? 'A' : 'B'));
+          const section = slot ? slot.section : (q.section || (idx < Math.ceil(rawQs.length / 2) ? 'A' : 'B'));
           return { ...q, label, marks: m, pagesForQ, section };
         });
 
         const computedTotalMarks = qList.reduce((sum, q) => sum + q.marks, 0);
         const totalQcaPages = Math.max(1, qList.reduce((sum, q) => sum + q.pagesForQ, 0));
 
-        // Helper: draw Vision-style outer frame, margins, rules & footer on QCAB pages
-        const drawQcaFrame = (pageNum, totalPages) => {
-          doc.setDrawColor(44, 42, 41);
+        // Blank written space QCAB frame (NO horizontal lines)
+        const drawBlankQcaFrame = (pageNum, totalPages) => {
+          doc.setDrawColor(38, 38, 38);
           doc.setLineWidth(1.0);
           doc.rect(24, 24, W - 48, H - 56);
 
-          // Header strip
           doc.setLineWidth(0.75);
           doc.line(24, 54, W - 24, 54);
           doc.setFont('times', 'bold');
           doc.setFontSize(10.5);
-          doc.setTextColor(26, 26, 26);
+          doc.setTextColor(20, 20, 20);
           doc.text(testCode, 34, 43);
-          doc.setFontSize(11.5);
+          doc.setFontSize(12);
           doc.text('PAILOT MAIBAM', W / 2, 43, { align: 'center' });
-          doc.setFont('helvetica', 'normal');
+          doc.setFont('times', 'italic');
           doc.setFontSize(7.5);
-          doc.text('TM', W / 2 + 52, 39);
+          doc.text('TM', W / 2 + 54, 39);
           doc.setFont('times', 'bold');
           doc.setFontSize(9.5);
           doc.text(`SOCIOLOGY · ${paperLabel}`, W - 34, 43, { align: 'right' });
 
-          // Left & right "no writing" margin columns
           const leftM = 68;
           const rightM = W - 68;
           doc.setDrawColor(65, 65, 65);
@@ -1961,25 +1964,16 @@
           doc.text("anything in", W - 41, 118, { angle: 90 });
           doc.text("this margin", W - 31, 118, { angle: 90 });
 
-          // Horizontal answer-writing rules
-          doc.setDrawColor(226, 229, 234);
-          doc.setLineWidth(0.45);
-          for (let ly = 98; ly < H - 46; ly += 22) {
-            doc.line(leftM + 4, ly, rightM - 4, ly);
-          }
-
-          // Footer
+          // Blank answer-writing area (intentionally unlined)
           doc.setFont('times', 'normal');
           doc.setFontSize(8.5);
           doc.setTextColor(55, 55, 55);
-          doc.text('Pailot Maibam · UPSC Sociology QCAB', 24, H - 18);
+          doc.text('Pailot Maibam · UPSC Sociology QCAB (Blank Space)', 24, H - 18);
           doc.text(`Page ${pageNum} of ${totalPages}`, W - 24, H - 18, { align: 'right' });
         };
 
-        // =========================================================
-        // COVER PAGE (Scaled dynamically to ANY question count)
-        // =========================================================
-        doc.setDrawColor(26, 26, 26);
+        // COVER PAGE (Vision IAS style -> Pailot Maibam)
+        doc.setDrawColor(20, 20, 20);
         doc.setLineWidth(1.4);
         doc.rect(24, 24, W - 48, H - 48);
 
@@ -1992,7 +1986,6 @@
         doc.setTextColor(75, 85, 99);
         doc.text('UPSC CSE 2027 · QUESTION-CUM-ANSWER (QCA) BOOKLET', W / 2, 83, { align: 'center' });
 
-        // Candidate Info Table
         doc.setDrawColor(44, 42, 41);
         doc.setLineWidth(0.75);
         const cy = 98;
@@ -2007,7 +2000,6 @@
         doc.text('Medium: Eng. / Hindi', 48, cy + 44);
         doc.text(`Date: ${dateStr}`, W / 2 + 8, cy + 44);
 
-        // Test Code Banner
         doc.setFillColor(15, 23, 42);
         doc.rect(40, 165, W - 80, 28, 'F');
         doc.setFont('times', 'bold');
@@ -2015,7 +2007,6 @@
         doc.setTextColor(255, 255, 255);
         doc.text(`SOCIOLOGY ${paperLabel}  (TEST CODE : ${testCode})`, W / 2, 183, { align: 'center' });
 
-        // INDEX TABLE (paginates cleanly if > 24 rows, otherwise fits on cover)
         doc.setTextColor(15, 23, 42);
         doc.setFont('times', 'bold');
         doc.setFontSize(10.5);
@@ -2023,9 +2014,9 @@
 
         const tx = 40;
         const tw = W - 80;
-        const maxCoverRows = 24;
+        const maxCoverRows = 28;
         const coverRows = qList.slice(0, maxCoverRows);
-        const rowH = Math.min(18, Math.max(12.5, 340 / Math.max(1, coverRows.length)));
+        const rowH = Math.min(16, Math.max(11.5, 392 / Math.max(1, coverRows.length)));
         let ty = 220;
 
         doc.setDrawColor(55, 55, 55);
@@ -2035,9 +2026,9 @@
         doc.line(tx + 320, ty, tx + 320, ty + rowH);
         doc.setFont('times', 'bold');
         doc.setFontSize(9);
-        doc.text('Q. No.', tx + 60, ty + rowH * 0.7, { align: 'center' });
-        doc.text('Maximum Marks', tx + 220, ty + rowH * 0.7, { align: 'center' });
-        doc.text('Marks Obtained', tx + 417, ty + rowH * 0.7, { align: 'center' });
+        doc.text('Q. No.', tx + 60, ty + rowH * 0.72, { align: 'center' });
+        doc.text('Maximum Marks', tx + 220, ty + rowH * 0.72, { align: 'center' });
+        doc.text('Marks Obtained', tx + 417, ty + rowH * 0.72, { align: 'center' });
         ty += rowH;
 
         doc.setFont('times', 'normal');
@@ -2045,51 +2036,35 @@
           doc.rect(tx, ty, tw, rowH);
           doc.line(tx + 120, ty, tx + 120, ty + rowH);
           doc.line(tx + 320, ty, tx + 320, ty + rowH);
-          doc.text(cleanPdf(item.label), tx + 60, ty + rowH * 0.7, { align: 'center' });
-          doc.text(String(item.marks), tx + 220, ty + rowH * 0.7, { align: 'center' });
+          doc.text(cleanPdf(item.label), tx + 60, ty + rowH * 0.72, { align: 'center' });
+          doc.text(String(item.marks), tx + 220, ty + rowH * 0.72, { align: 'center' });
           ty += rowH;
         });
 
-        if (qList.length > maxCoverRows) {
-          doc.rect(tx, ty, tw, rowH);
-          doc.setFont('times', 'italic');
-          doc.text(`... +${qList.length - maxCoverRows} more question(s) continued in booklet`, tx + 12, ty + rowH * 0.7);
-          ty += rowH;
-        }
-
-        // Total Row
         doc.setFont('times', 'bold');
-        doc.rect(tx, ty, tw, 22);
-        doc.text(`Total Marks Obtained: __________ / ${computedTotalMarks}`, tx + 10, ty + 14.5);
-        ty += 32;
+        doc.rect(tx, ty, tw, 20);
+        doc.text(`Total Marks Obtained: __________ / ${computedTotalMarks}`, tx + 10, ty + 13.5);
+        ty += 28;
 
-        // INSTRUCTIONS
         doc.setFont('times', 'bold');
-        doc.setFontSize(10);
+        doc.setFontSize(9.5);
         doc.text('INSTRUCTIONS', tx, ty);
-        ty += 14;
+        ty += 12;
         doc.setFont('times', 'normal');
-        doc.setFontSize(8.5);
+        doc.setFontSize(8);
         const instr = [
           '1. Furnish appropriate details in the answer sheet (Name, Registration Number, Medium and Test Code).',
-          `2. This QCAB contains ${qList.length} question(s) totaling ${computedTotalMarks} marks with dedicated answer pages allocated per question.`,
-          '3. The number of marks carried by each question/part is indicated against it.',
-          '4. Word limit in questions, if specified, must be adhered to (10M: 150w | 15M: 250w | 20M: 300w).',
-          '5. Any page or portion of a page left blank in this Question-Cum-Answer Booklet must be clearly struck off.'
+          isFull250
+            ? '2. 28 questions across Section A (Q1–Q4) and Section B (Q5–Q8); Q1 & Q5 compulsory.'
+            : `2. Custom QCAB with ${qList.length} question(s) totaling ${computedTotalMarks} marks; blank space provided per question.`,
+          '3. Word limit: 10M (150w), 20M (300w). Any blank page/portion must be clearly struck off.'
         ];
         instr.forEach(line => {
           const wrapped = doc.splitTextToSize(cleanPdf(line), tw);
-          wrapped.forEach(w => { doc.text(w, tx, ty); ty += 11.5; });
+          wrapped.forEach(w => { if (ty < H - 36) { doc.text(w, tx, ty); ty += 10.5; } });
         });
 
-        ty += 6;
-        doc.setFont('times', 'bold');
-        doc.setFontSize(8.8);
-        doc.text('Mentoring Recommendation:    [  ] Recommended    [  ] Strongly Recommended', tx, Math.min(H - 42, ty));
-
-        // =========================================================
-        // PAGE 2: EVALUATION INDICATORS & MACRO COMMENTS
-        // =========================================================
+        // PAGE 2: EVALUATION INDICATORS
         doc.addPage();
         doc.setDrawColor(26, 26, 26);
         doc.setLineWidth(1.2);
@@ -2139,16 +2114,14 @@
         doc.setTextColor(90, 90, 90);
         doc.text('Pailot Maibam · Sociology Optional QCAB', W / 2, H - 46, { align: 'center' });
 
-        // =========================================================
-        // QUESTION-CUM-ANSWER PAGES
-        // =========================================================
+        // BLANK WRITTEN SPACE QCAB PAGES
         let curPage = 0;
         let lastSection = '';
         qList.forEach((q) => {
           for (let p = 0; p < q.pagesForQ; p++) {
             doc.addPage();
             curPage++;
-            drawQcaFrame(curPage, totalQcaPages);
+            drawBlankQcaFrame(curPage, totalQcaPages);
 
             if (p === 0) {
               let qy = 74;
@@ -2185,7 +2158,7 @@
         });
 
         doc.save(`Pailot-Maibam-Sociology-QCAB-${qList.length}Q-P${mock.paper}-${testCode}.pdf`);
-        showToast(`QCAB downloaded (${qList.length} Qs · ${computedTotalMarks}M · ${totalQcaPages + 2} pages)!`);
+        showToast(`QCAB downloaded (${qList.length} Qs · ${computedTotalMarks}M · blank written space)!`);
       } catch (e) {
         console.error(e);
         window.print();
@@ -2663,17 +2636,33 @@
         pool = [...pool].sort(() => Math.random() - 0.5);
       }
 
-      const qSet = [];
-      for (let i = 0; i < 16; i++) {
+      const slots250 = [
+        { label: '1.(a)', section: 'A', marks: 10 }, { label: '1.(b)', section: 'A', marks: 10 }, { label: '1.(c)', section: 'A', marks: 10 }, { label: '1.(d)', section: 'A', marks: 10 }, { label: '1.(e)', section: 'A', marks: 10 },
+        { label: '2.(a)', section: 'A', marks: 20 }, { label: '2.(b)', section: 'A', marks: 20 }, { label: '2.(c)', section: 'A', marks: 10 },
+        { label: '3.(a)', section: 'A', marks: 20 }, { label: '3.(b)', section: 'A', marks: 20 }, { label: '3.(c)', section: 'A', marks: 10 },
+        { label: '4.(a)', section: 'A', marks: 20 }, { label: '4.(b)', section: 'A', marks: 20 }, { label: '4.(c)', section: 'A', marks: 10 },
+        { label: '5.(a)', section: 'B', marks: 10 }, { label: '5.(b)', section: 'B', marks: 10 }, { label: '5.(c)', section: 'B', marks: 10 }, { label: '5.(d)', section: 'B', marks: 10 }, { label: '5.(e)', section: 'B', marks: 10 },
+        { label: '6.(a)', section: 'B', marks: 20 }, { label: '6.(b)', section: 'B', marks: 20 }, { label: '6.(c)', section: 'B', marks: 10 },
+        { label: '7.(a)', section: 'B', marks: 20 }, { label: '7.(b)', section: 'B', marks: 20 }, { label: '7.(c)', section: 'B', marks: 10 },
+        { label: '8.(a)', section: 'B', marks: 20 }, { label: '8.(b)', section: 'B', marks: 20 }, { label: '8.(c)', section: 'B', marks: 10 }
+      ];
+      const qSet = slots250.map((slot, i) => {
         const base = pool[i % pool.length];
-        qSet.push({ ...base, marks: (i < 5 || (i >= 8 && i < 13)) ? 10 : (i % 2 === 0 ? 20 : 15) });
-      }
-      const totalMarks = 250;
+        return {
+          ...base,
+          id: `${base.id || 'Q'}-${slot.label}`,
+          label: slot.label,
+          section: slot.section,
+          marks: slot.marks,
+          wordLimit: slot.marks === 20 ? 300 : 150
+        };
+      });
+      const totalMarks = qSet.reduce((s, q) => s + q.marks, 0);
       const mock = {
         id: 'MOCK250-' + Date.now(),
         createdAt: new Date().toISOString(),
         paper,
-        title: `Full 250M UPSC Paper ${paper} (${strategy === 'priority' ? 'Priority-Wise' : 'Balanced'})`,
+        title: `Full 250M UPSC Paper ${paper} — 28 Qs (${strategy === 'priority' ? 'Priority-Wise' : 'Balanced'})`,
         totalMarks,
         questions: qSet
       };
@@ -2693,12 +2682,17 @@
         return sel.includes(q.microunit);
       });
       if (!pool.length) pool = [...state.pyqs];
-      const chosen = pool.slice(0, count);
+      const scheme = document.getElementById('mockMarkScheme')?.value || 'mixed_10_20';
+      const chosen = Array.from({ length: count }, (_, idx) => {
+        const base = pool[idx % pool.length];
+        const marks = scheme === '10' ? 10 : scheme === '20' ? 20 : scheme === '15' ? 15 : (idx % 2 === 0 ? 10 : 20);
+        return { ...base, marks, wordLimit: marks >= 20 ? 300 : marks === 15 ? 250 : 150 };
+      });
       const mock = {
         id: 'MOCK-' + Date.now(),
         createdAt: new Date().toISOString(),
         paper: chosen[0]?.paper || 'I',
-        title: `Custom ${mockMode.toUpperCase()} Mock (${chosen.length} Qs)`,
+        title: `Custom ${mockMode.toUpperCase()} Mock (${chosen.length} Qs · ${scheme.replace('_', ' ')})`,
         totalMarks: chosen.reduce((s, q) => s + q.marks, 0),
         questions: chosen
       };
