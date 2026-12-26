@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pailot Sociology Master Room v20.1 — Zero-Fail Dual-Engine UPSC CSE 2027</title>
+  <title>Pailot Sociology Master Room v20.3 — Zero-Fail Dual-Engine UPSC CSE 2027</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- jsPDF for reliable PDF downloads -->
@@ -2636,20 +2636,112 @@
     ];
 
     function applyUpscDirective(text, marks, idx) {
-      const clean = String(text || '').trim();
+      let clean = String(text || '').trim();
+      if (!clean) return '';
+
+      // 1. Remove duplicate/stacked directive prefixes (e.g., "Discuss give an account of...", "Examine critically examine...")
+      const directiveVerbRe = '(?:critically\s+examine|critically\s+evaluate|critically\s+assess|compare\s+and\s+contrast|analyse|analyze|examine|discuss|comment|elaborate|explain|illustrate|trace|assess|evaluate|give\s+an\s+account\s+of)';
+      clean = clean.replace(
+        new RegExp(`^(?:${directiveVerbRe}\s+){2,}`, 'i'),
+        (match) => {
+          const parts = match.trim().split(/\s+/);
+          return parts[0] + ' ';
+        }
+      );
+
+      // Collapse common Vision/PYQ phrasing clashes like "Discuss give an account of" -> "Give an account of"
+      clean = clean
+        .replace(/^(?:discuss|examine|analyse|analyze|comment|elaborate|explain)\s+(give\s+an\s+account\s+of\b)/i, '$1')
+        .replace(/^(?:discuss|examine|analyse|analyze|comment|elaborate|explain)\s+(highlight\s+(?:the\s+)?main\s+features\s+of\b)/i, '$1')
+        .replace(/^(?:discuss|examine|analyse|analyze|comment|elaborate|explain)\s+(trace\s+the\s+evolution\s+of\b)/i, '$1')
+        .replace(/^(?:discuss|examine|analyse|analyze|comment|elaborate|explain)\s+(critically\s+(?:examine|evaluate|analyse|analyze|assess)\b)/i, '$1');
+
+      // 2. If the question ALREADY starts with a valid UPSC command or interrogative/statement, keep it clean (no prepended duplication)
+      const hasLeadingDirective = new RegExp(`^${directiveVerbRe}\b`, 'i').test(clean);
+      const hasInterrogative = /^(?:how|in\s+what\s+way|why|is\b|are\b|do\b|does\b|although\b|what\s+is\b|what\s+are\b)/i.test(clean);
+      const hasTrailingDirective = new RegExp(`\b(?:explain|discuss|examine|comment|analyse|analyze|elaborate|evaluate)[.?!]?\s*$`, 'i').test(clean);
+
+      if (hasLeadingDirective || hasInterrogative || hasTrailingDirective) {
+        return clean.replace(/\s+/g, ' ').replace(/([^.?!])$/, '$1.');
+      }
+
+      // 3. Otherwise, prefix a single mark-appropriate UPSC directive cleanly
       const directivesForMarks = marks >= 20
         ? ['Critically examine', 'Discuss', 'Critically evaluate', 'Compare and contrast', 'Analyse', 'Elaborate']
         : ['Examine', 'Comment', 'Discuss', 'Critically examine', 'Analyse'];
       const chosen = directivesForMarks[idx % directivesForMarks.length];
-      // Strip trailing/leading generic "Explain." or duplicate directive verbs if present
-      const stripped = clean
-        .replace(/\s*Explain\.?\s*$/i, '')
-        .replace(/^(Explain|Discuss|Examine|Comment|Analyse|Analyze|Critically examine|Critically evaluate|Compare and contrast|Elaborate)\s+(the\s+)?/i, '');
-      const body = stripped || clean;
-      if (/^(How|In what way|Why|Is |Are |Do |Does |Although )/i.test(body) && !/\b(discuss|examine|critically|analyse|comment|elaborate)\b/i.test(body)) {
-        return `${body.replace(/[.?!]+$/, '')}. ${chosen}.`;
-      }
+      const body = clean.replace(/^(?:the\s+)?/i, '');
       return `${chosen} ${body.charAt(0).toLowerCase()}${body.slice(1)}`.replace(/\s+/g, ' ').trim().replace(/([^.?!])$/, '$1.');
+    }
+
+    async function frameMockQuestionsWithAI(qSet, paper, strategy) {
+      if (!Array.isArray(qSet) || !qSet.length) return qSet;
+      const hasKey = Boolean(
+        (state.settings?.geminiKey || '').trim() ||
+        (state.settings?.openAiKey || '').trim() ||
+        (state.settings?.claudeKey || '').trim()
+      );
+      if (!hasKey) {
+        logEngine('info', 'Mock AI framing skipped (no API key) — using syllabus-aware UPSC directive pass.');
+        return qSet;
+      }
+
+      const caContext = (state.atoms || [])
+        .slice(0, 12)
+        .map(a => `- [${a.category || 'CA'} · ${a.tag || ''}] ${a.text}`)
+        .join('\n');
+
+      const compactQs = qSet.map((q, i) => ({
+        idx: i,
+        label: q.label || `Q${i + 1}`,
+        section: q.section || 'A',
+        marks: q.marks,
+        unit: q.unit,
+        microunit: q.microunit,
+        seedText: q.text
+      }));
+
+      // Process in batches of 14 so 28-question 250M papers never truncate JSON
+      const batchSize = 14;
+      const framedMap = new Map();
+
+      for (let start = 0; start < compactQs.length; start += batchSize) {
+        const chunk = compactQs.slice(start, start + batchSize);
+        const prompt = [
+          `You are a UPSC CSE Sociology Optional paper-setter framing a Paper ${paper} mock (${strategy}).`,
+          'Rewrite each item's "text" in authentic UPSC Sociology exam tone by grounding it in its syllabus unit/microunit, available PYQ seed, and current affairs/contemporary linkages.',
+          'STRICT RULES:',
+          '1. Zero duplicated or stacked command verbs (never output "Discuss give an account of..." or "Examine critically examine...").',
+          '2. Match directive to marks: 10M -> crisp 150w directives (Examine, Comment, Discuss, Critically examine, Analyse); 20M -> 300w analytical directives (Critically examine, Discuss, Critically evaluate, Compare and contrast, Analyse).',
+          '3. Weave contemporary Indian/global linkages where relevant (e.g., gig work, DPDP/AI, caste-class intersection, climate/displacement) without losing sociological theory.',
+          'Return STRICT JSON ONLY: {"items":[{"idx":0,"text":"..."}]}',
+          caContext ? `Current Affairs & Thinker Atoms:\n${caContext}` : '',
+          `Questions to frame:\n${JSON.stringify(chunk)}`
+        ].filter(Boolean).join('\n\n');
+
+        try {
+          const raw = await callSelectedAiJson(prompt, []);
+          const parsed = JSON.parse(raw);
+          const list = Array.isArray(parsed?.items) ? parsed.items : [];
+          list.forEach(it => {
+            if (typeof it?.idx === 'number' && typeof it?.text === 'string' && it.text.trim()) {
+              framedMap.set(it.idx, it.text.trim());
+            }
+          });
+        } catch (err) {
+          logEngine('warn', `Mock AI framing batch ${Math.floor(start / batchSize) + 1} fallback: ${err.message}`);
+        }
+      }
+
+      return qSet.map((q, i) => {
+        const aiText = framedMap.get(i);
+        if (!aiText) return q;
+        return {
+          ...q,
+          text: applyUpscDirective(aiText, q.marks, i),
+          aiFramed: true
+        };
+      });
     }
 
     function generateFull250Mock() {
@@ -2699,7 +2791,16 @@
       state.mockHistory.unshift(mock);
       saveState();
       renderMockOutput(mock);
-      showToast('250-Mark UPSC Mock Paper generated & saved!');
+      showToast('250M Mock built — framing with AI (syllabus + CA linkages)...');
+      frameMockQuestionsWithAI(qSet, paper, strategy).then(framed => {
+        mock.questions = framed;
+        if (currentMockObject?.id === mock.id) {
+          currentMockObject = mock;
+          renderMockOutput(mock);
+        }
+        saveState();
+        showToast('AI-framed 250M UPSC Mock ready!');
+      });
     }
 
     function generateCustomMock() {
@@ -2729,7 +2830,16 @@
       state.mockHistory.unshift(mock);
       saveState();
       renderMockOutput(mock);
-      showToast('Custom Mock saved to History!');
+      showToast('Custom Mock built — framing with AI...');
+      frameMockQuestionsWithAI(chosen, mock.paper, mockMode).then(framed => {
+        mock.questions = framed;
+        if (currentMockObject?.id === mock.id) {
+          currentMockObject = mock;
+          renderMockOutput(mock);
+        }
+        saveState();
+        showToast('AI-framed Custom Mock ready!');
+      });
     }
 
     function renderMockOutput(mock) {
