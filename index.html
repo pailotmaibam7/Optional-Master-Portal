@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pailot Sociology Master Room v20.3 — Zero-Fail Dual-Engine UPSC CSE 2027</title>
+  <title>Pailot Sociology Master Room v20.4 — Zero-Fail Dual-Engine UPSC CSE 2027</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- jsPDF for reliable PDF downloads -->
@@ -1136,31 +1136,39 @@
     function checkAuthUI() {
       const gw = document.getElementById('loginGateway');
       const app = document.getElementById('portalApp');
+      if (!gw || !app) return;
       if (state.authenticated) {
         gw.classList.add('hidden');
         app.classList.remove('hidden');
-        renderDashboard();
+        try { renderDashboard(); } catch (e) { console.warn('renderDashboard:', e); }
       } else {
         gw.classList.remove('hidden');
         app.classList.add('hidden');
       }
-      applyPhotos();
+      try { applyPhotos(); } catch (e) {}
     }
 
     function handleLogin(e) {
-      e.preventDefault();
-      const u = document.getElementById('loginUser').value.trim();
-      const p = document.getElementById('loginPass').value;
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      const userEl = document.getElementById('loginUser');
+      const passEl = document.getElementById('loginPass');
       const err = document.getElementById('loginError');
       const card = document.getElementById('loginCard');
+      const u = (userEl ? userEl.value : '').trim().toLowerCase();
+      const p = (passEl ? passEl.value : '').trim();
 
-      if (u === AUTH_USER && p === AUTH_PASS) {
-        err.classList.add('hidden');
+      if (u === AUTH_USER.toLowerCase() && p === AUTH_PASS) {
+        if (err) {
+          err.classList.add('hidden');
+          err.textContent = 'Invalid credentials. Unauthorized access is restricted.';
+        }
         state.authenticated = true;
+        try { localStorage.setItem('pailot_soc_auth_ok_v1', '1'); } catch (ex) {}
         saveState();
         checkAuthUI();
-        showToast('Welcome back to Pailot Sociology Master Room!');
-      } else {
+        try { showToast('Welcome back to Pailot Sociology Master Room!'); } catch (ex) {}
+      } else if (err && card) {
+        err.textContent = 'Invalid credentials. Check username and password (no extra spaces).';
         err.classList.remove('hidden');
         card.classList.remove('animate-shake');
         void card.offsetWidth;
@@ -3503,7 +3511,10 @@
       _origSaveState_v9();
       if (!saveState._inSync) {
         saveState._inSync = true;
-        try { scheduleAutoLivePush(); } finally { saveState._inSync = false; }
+        try {
+          if (typeof scheduleAutoLivePush === 'function') scheduleAutoLivePush();
+        } catch (e) {}
+        finally { saveState._inSync = false; }
       }
     };
 
