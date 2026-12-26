@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pailot Sociology Master Room v20.4 — Zero-Fail Dual-Engine UPSC CSE 2027</title>
+  <title>Pailot Sociology Master Room v20.5 — Zero-Fail Dual-Engine UPSC CSE 2027</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- jsPDF for reliable PDF downloads -->
@@ -2717,7 +2717,7 @@
         const chunk = compactQs.slice(start, start + batchSize);
         const prompt = [
           `You are a UPSC CSE Sociology Optional paper-setter framing a Paper ${paper} mock (${strategy}).`,
-          'Rewrite each item's "text" in authentic UPSC Sociology exam tone by grounding it in its syllabus unit/microunit, available PYQ seed, and current affairs/contemporary linkages.',
+          'Rewrite each item\'s "text" in authentic UPSC Sociology exam tone by grounding it in its syllabus unit/microunit, available PYQ seed, and current affairs/contemporary linkages.',
           'STRICT RULES:',
           '1. Zero duplicated or stacked command verbs (never output "Discuss give an account of..." or "Examine critically examine...").',
           '2. Match directive to marks: 10M -> crisp 150w directives (Examine, Comment, Discuss, Critically examine, Analyse); 20M -> 300w analytical directives (Critically examine, Discuss, Critically evaluate, Compare and contrast, Analyse).',
@@ -4311,6 +4311,13 @@
 
     // Override render38DayBanner to call renderV17Schedule
     render38DayBanner = renderV17Schedule;
+
+    window.addEventListener('error', function(ev) {
+      try {
+        console.error('Portal JS Error:', ev.message, ev.filename, ev.lineno);
+        if (typeof showToast === 'function') showToast('JS Error: ' + (ev.message || 'Check console'));
+      } catch (e) {}
+    });
 
     /* Boot */
     loadState();
