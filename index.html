@@ -9,6 +9,15 @@
   <!-- jsPDF for reliable PDF downloads -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <!-- PDF.js for client-side multi-page rasterization of uploaded handwritten QCAB PDFs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
+  <!-- Premium Typography: Caveat (handwritten examiner ink) + Plus Jakarta Sans -->
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <!-- Inter Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -530,21 +539,41 @@
                   <div id="resRubrics" class="space-y-2"></div>
                 </div>
 
-                <div id="resPenCanvasBox" class="space-y-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                <div id="resPenCanvasBox" class="space-y-2.5 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
                   <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">🖊️ Multi-Color Examiner Pen Sheet</span>
-                    <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-                      <button type="button" onclick="setPenColor('#dc2626')" class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-300">Red (Fix)</button>
-                      <button type="button" onclick="setPenColor('#2563eb')" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-300">Blue (Thinker)</button>
-                      <button type="button" onclick="setPenColor('#16a34a')" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-300">Green (Good)</button>
-                      <button type="button" onclick="setPenColor('#d97706')" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 border border-amber-300">Amber (Note)</button>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-100">🖊️ Handwritten Copy Draw-Over</span>
+                      <span id="qcabPageIndicator" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">Page 1 / 1</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-[11px] font-semibold">
+                      <button type="button" onclick="switchQcabSheetPage(-1)" class="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300">‹ Prev</button>
+                      <button type="button" onclick="switchQcabSheetPage(1)" class="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300">Next ›</button>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <label class="inline-flex items-center gap-1 cursor-pointer px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+                        <input type="checkbox" id="layerHandwriting" checked onchange="renderPenCanvasSheet(lastEvaluation)" /> Handwriting
+                      </label>
+                      <label class="inline-flex items-center gap-1 cursor-pointer px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+                        <input type="checkbox" id="layerAiPen" checked onchange="renderPenCanvasSheet(lastEvaluation)" /> AI Pen
+                      </label>
+                      <label class="inline-flex items-center gap-1 cursor-pointer px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+                        <input type="checkbox" id="layerUserInk" checked onchange="renderPenCanvasSheet(lastEvaluation)" /> Freehand
+                      </label>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1">
+                      <button type="button" onclick="setPenColor('#dc2626')" class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-300">Red</button>
+                      <button type="button" onclick="setPenColor('#2563eb')" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-300">Blue</button>
+                      <button type="button" onclick="setPenColor('#16a34a')" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-300">Green</button>
+                      <button type="button" onclick="setPenColor('#d97706')" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 border border-amber-300">Amber</button>
                       <button type="button" onclick="clearPenCanvas()" class="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">Clear</button>
                     </div>
                   </div>
-                  <div class="relative rounded-xl overflow-hidden border border-slate-300 dark:border-slate-600 bg-white">
-                    <canvas id="examinerPenCanvas" width="760" height="420" class="w-full h-auto cursor-crosshair touch-none block"></canvas>
+                  <div class="relative rounded-xl overflow-hidden border border-slate-300 dark:border-slate-600 bg-white shadow-inner">
+                    <canvas id="examinerPenCanvas" width="760" height="1075" class="w-full h-auto cursor-crosshair touch-none block"></canvas>
                   </div>
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Your uploaded sheet or answer is rendered below with color-coded examiner annotations. You can also draw directly on the sheet with Red / Blue / Green / Amber pens.</p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Multi-page draw-over directly on your uploaded QCAB sheets. Use Red (Fix), Blue (Thinker), Green (Strength), Amber (Note) and click <strong>🖊️ Red-Pen PDF</strong> to export all annotated pages + the Executive Infographic Summary.</p>
                 </div>
 
                                 <div id="resMarginNotesBox" class="space-y-1.5">
@@ -4680,6 +4709,375 @@
         </div>
       `).join('');
     }
+
+
+    /* ============================================================
+       V22 UPGRADE: MULTI-PAGE QCAB RASTERIZER + STRICT DRAW-OVER
+       + EXECUTIVE INFOGRAPHIC SUMMARY (NO RAW LATEX, CAVEAT + JAKARTA)
+    ============================================================ */
+    let qcabRasterPages = [];      // [{ dataUrl, width, height, pageNum }]
+    let qcabCurrentPageIdx = 0;
+    let qcabUserStrokes = {};      // { pageIdx: [ { color, points: [{x,y}] } ] }
+
+    function stripLatexText(s) {
+      return String(s || '')
+        .replace(/\$([^$]+)\$/g, '$1')
+        .replace(/\\times/g, 'x')
+        .replace(/\\le/g, '<=')
+        .replace(/\\ge/g, '>=')
+        .replace(/[^ -~]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    async function rasterizeUploadedEvalFiles() {
+      qcabRasterPages = [];
+      qcabCurrentPageIdx = 0;
+      const files = Array.isArray(uploadedEvalFiles) && uploadedEvalFiles.length ? uploadedEvalFiles : [];
+      let pNum = 1;
+      for (const f of files) {
+        const isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
+        if (isPdf && window.pdfjsLib) {
+          try {
+            const buf = await f.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+            const maxPages = pdf.numPages; // or Math.min(pdf.numPages, 120);
+            for (let i = 1; i <= maxPages; i++) {
+              const page = await pdf.getPage(i);
+              const vp = page.getViewport({ scale: 1.1 });
+              const cv = document.createElement('canvas');
+              cv.width = vp.width;
+              cv.height = vp.height;
+              await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+              qcabRasterPages.push({ dataUrl: cv.toDataURL('image/jpeg', 0.82), width: vp.width, height: vp.height, pageNum: pNum++ });
+            }
+          } catch (err) {
+            console.warn('PDF.js rasterize failed:', err);
+          }
+        } else if (f.type.startsWith('image/')) {
+          const dataUrl = await new Promise((res) => {
+            const r = new FileReader();
+            r.onload = () => res(String(r.result || ''));
+            r.readAsDataURL(f);
+          });
+          if (dataUrl) qcabRasterPages.push({ dataUrl, width: 760, height: 1075, pageNum: pNum++ });
+        }
+      }
+      if (!qcabRasterPages.length && uploadedEvalImage && uploadedEvalImage.startsWith('data:image')) {
+        qcabRasterPages.push({ dataUrl: uploadedEvalImage, width: 760, height: 1075, pageNum: 1 });
+      }
+      return qcabRasterPages;
+    }
+
+    function switchQcabSheetPage(delta) {
+      if (!qcabRasterPages.length) return;
+      qcabCurrentPageIdx = Math.max(0, Math.min(qcabRasterPages.length - 1, qcabCurrentPageIdx + delta));
+      if (lastEvaluation) renderPenCanvasSheet(lastEvaluation);
+    }
+
+    // Override clearPenCanvas to clear only current page's freehand ink
+    clearPenCanvas = function() {
+      qcabUserStrokes[qcabCurrentPageIdx] = [];
+      if (lastEvaluation) renderPenCanvasSheet(lastEvaluation);
+    };
+
+    // Override initPenCanvasListeners to save freehand strokes per page
+    initPenCanvasListeners = function() {
+      const c = document.getElementById('examinerPenCanvas');
+      if (!c || c._v22Bound) return;
+      c._v22Bound = true;
+      let activeStroke = null;
+      const getPos = (evt) => {
+        const rect = c.getBoundingClientRect();
+        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        return {
+          x: (clientX - rect.left) * (c.width / rect.width),
+          y: (clientY - rect.top) * (c.height / rect.height)
+        };
+      };
+      const start = (e) => {
+        penDrawing = true;
+        const p = getPos(e);
+        activeStroke = { color: currentPenColor, points: [p] };
+        if (!qcabUserStrokes[qcabCurrentPageIdx]) qcabUserStrokes[qcabCurrentPageIdx] = [];
+        qcabUserStrokes[qcabCurrentPageIdx].push(activeStroke);
+      };
+      const move = (e) => {
+        if (!penDrawing || !activeStroke) return;
+        e.preventDefault();
+        const p = getPos(e);
+        activeStroke.points.push(p);
+        const ctx = c.getContext('2d');
+        const pts = activeStroke.points;
+        ctx.strokeStyle = activeStroke.color;
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pts[pts.length - 2].x, pts[pts.length - 2].y);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      };
+      const stop = () => { penDrawing = false; activeStroke = null; };
+      c.addEventListener('mousedown', start);
+      c.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', stop);
+      c.addEventListener('touchstart', start, { passive: false });
+      c.addEventListener('touchmove', move, { passive: false });
+      window.addEventListener('touchend', stop);
+    };
+
+    // Strict draw-over renderer on actual rasterized handwritten sheet
+    renderPenCanvasSheet = function(ev) {
+      const c = document.getElementById('examinerPenCanvas');
+      if (!c || !ev) return;
+      initPenCanvasListeners();
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      const totalPages = Math.max(1, qcabRasterPages.length);
+      const ind = document.getElementById('qcabPageIndicator');
+      if (ind) ind.textContent = `Page ${qcabCurrentPageIdx + 1} / ${totalPages}`;
+
+      const showHw = document.getElementById('layerHandwriting') ? document.getElementById('layerHandwriting').checked : true;
+      const showAi = document.getElementById('layerAiPen') ? document.getElementById('layerAiPen').checked : true;
+      const showUser = document.getElementById('layerUserInk') ? document.getElementById('layerUserInk').checked : true;
+
+      const drawOverlays = () => {
+        if (showAi) {
+          // Handwritten-style red score box in top-right (matching reference executive look)
+          ctx.save();
+          ctx.strokeStyle = '#dc2626';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(c.width - 148, 22, 126, 70, 8);
+          ctx.fillStyle = 'rgba(255,245,245,0.9)';
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#b91c1c';
+          ctx.font = '700 28px "Caveat", cursive';
+          ctx.textAlign = 'center';
+          ctx.fillText(stripLatexText(`${ev.marks} / ${ev.maxMarks}`), c.width - 85, 56);
+          ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
+          ctx.fillText(stripLatexText(`${ev.pct}% · ${ev.verdict || 'Evaluated'}`).slice(0, 22), c.width - 85, 78);
+          ctx.restore();
+
+          // Page-relevant margin notes drawn inCaveat handwritten ink
+          const notes = Array.isArray(ev.marginNotes) ? ev.marginNotes : [];
+          const palette = ['#dc2626', '#2563eb', '#16a34a', '#d97706'];
+          ctx.save();
+          ctx.font = '700 18px "Caveat", cursive';
+          let ny = 128;
+          const pageNotes = notes.slice(0, 4);
+          pageNotes.forEach((n, idx) => {
+            const col = palette[idx % palette.length];
+            ctx.fillStyle = 'rgba(255,255,255,0.82)';
+            ctx.fillRect(14, ny - 18, c.width - 28, 26);
+            ctx.fillStyle = col;
+            ctx.fillText(stripLatexText(`${n.section || 'Note'}: ${n.note || ''}`).slice(0, 74), 20, ny);
+            ny += 32;
+          });
+          ctx.restore();
+        }
+
+        if (showUser) {
+          const strokes = qcabUserStrokes[qcabCurrentPageIdx] || [];
+          strokes.forEach(st => {
+            if (!st.points || st.points.length < 2) return;
+            ctx.strokeStyle = st.color;
+            ctx.lineWidth = 2.6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(st.points[0].x, st.points[0].y);
+            for (let i = 1; i < st.points.length; i++) ctx.lineTo(st.points[i].x, st.points[i].y);
+            ctx.stroke();
+          });
+        }
+      };
+
+      const pg = qcabRasterPages[qcabCurrentPageIdx];
+      if (showHw && pg && pg.dataUrl) {
+        const img = new Image();
+        img.onload = () => {
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          drawOverlays();
+        };
+        img.src = pg.dataUrl;
+      } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        drawOverlays();
+      }
+    };
+
+    // Hook rasterization into handleEvalFiles so every page is ready immediately
+    const _v21HandleEvalFiles = handleEvalFiles;
+    handleEvalFiles = function(event) {
+      _v21HandleEvalFiles(event);
+      setTimeout(() => { rasterizeUploadedEvalFiles(); }, 80);
+    };
+
+    // Multi-page Annotated PDF + Executive Infographic Summary Page (matching reference screenshot)
+    generateAnnotatedPdfV15 = async function(ev) {
+      if (!ev) return showToast('Evaluate an answer first.');
+      if (!window.PDFLib) return downloadEvaluationPDF(ev);
+      if (!qcabRasterPages.length && ((uploadedEvalFiles && uploadedEvalFiles.length) || uploadedEvalImage)) {
+        await rasterizeUploadedEvalFiles();
+      }
+      try {
+        const { PDFDocument, rgb, StandardFonts } = window.PDFLib;
+        const pdfDoc = await PDFDocument.create();
+        const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+        const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+        const fontItalic = await pdfDoc.embedFont(StandardFonts.HelveticaOblique);
+
+        const navy = rgb(0.08, 0.12, 0.24);
+        const slate = rgb(0.18, 0.23, 0.32);
+        const muted = rgb(0.42, 0.47, 0.55);
+        const red = rgb(0.84, 0.12, 0.22);
+        const green = rgb(0.05, 0.55, 0.32);
+        const blue = rgb(0.15, 0.35, 0.85);
+        const amber = rgb(0.88, 0.55, 0.05);
+        const purple = rgb(0.48, 0.25, 0.80);
+        const cyan = rgb(0.04, 0.58, 0.72);
+
+        const wrap = (t, n) => {
+          const words = stripLatexText(t).split(/\s+/).filter(Boolean);
+          const out = []; let ln = '';
+          words.forEach(w => { if ((ln + ' ' + w).trim().length > n) { out.push(ln); ln = w; } else ln = (ln + ' ' + w).trim(); });
+          if (ln) out.push(ln);
+          return out;
+        };
+
+        // 1) Draw-over pages on EVERY uploaded handwritten QCAB page
+        for (let i = 0; i < qcabRasterPages.length; i++) {
+          const pgObj = qcabRasterPages[i];
+          const p = pdfDoc.addPage([595.28, 841.89]);
+          const b64 = pgObj.dataUrl.split(',')[1];
+          const bytes = Uint8Array.from(atob(b64), ch => ch.charCodeAt(0));
+          const embedded = pgObj.dataUrl.includes('image/png') ? await pdfDoc.embedPng(bytes) : await pdfDoc.embedJpg(bytes);
+          p.drawImage(embedded, { x: 0, y: 0, width: 595.28, height: 841.89 });
+
+          // Examiner red stamp box on page 1
+          if (i === 0) {
+            p.drawRectangle({ x: 446, y: 760, width: 128, height: 58, color: rgb(1, 0.96, 0.96), borderColor: red, borderWidth: 2 });
+            p.drawText(stripLatexText(`${ev.marks} / ${ev.maxMarks}`), { x: 468, y: 786, size: 18, font: fontBold, color: red });
+            p.drawText(stripLatexText(`${ev.pct}% · EVALUATED`), { x: 462, y: 770, size: 8, font: fontBold, color: red });
+          }
+
+          // Color-coded margin pill callout footer
+          p.drawRectangle({ x: 24, y: 18, width: 547, height: 22, color: navy });
+          p.drawText(stripLatexText(`Pailot Sociology Master Room · Annotated Copy Page ${i + 1} of ${qcabRasterPages.length} · See Final Page for Infographic Summary`), { x: 34, y: 26, size: 8, font: fontBold, color: rgb(1, 1, 1) });
+        }
+
+        // 2) Executive Infographic Summary Page (styled like the reference screenshot)
+        const sPage = pdfDoc.addPage([595.28, 841.89]);
+        const W = 595.28;
+
+        // Top Dark Navy Header Banner
+        sPage.drawRectangle({ x: 0, y: 742, width: W, height: 100, color: navy });
+        sPage.drawRectangle({ x: 0, y: 737, width: W, height: 5, color: blue });
+        sPage.drawText('UPSC SOCIOLOGY EXAMINER REPORT', { x: 26, y: 804, size: 19, font: fontBold, color: rgb(1, 1, 1) });
+        sPage.drawText(stripLatexText(`Paper ${ev.paper} | ${ev.unit} | Directive: ${ev.directiveMatch || 'Explain'}`), { x: 26, y: 782, size: 9.5, font, color: rgb(0.84, 0.88, 0.95) });
+        sPage.drawText(stripLatexText(`Evaluated: ${new Date(ev.createdAt || Date.now()).toLocaleDateString('en-IN')} | Engine: Zero-Fail AI`), { x: 26, y: 762, size: 8.5, font, color: rgb(0.68, 0.75, 0.86) });
+
+        // Top-Right Score Box
+        sPage.drawRectangle({ x: W - 142, y: 754, width: 118, height: 70, color: rgb(0.11, 0.16, 0.29), borderColor: red, borderWidth: 1.8 });
+        sPage.drawText(stripLatexText(`${ev.marks} / ${ev.maxMarks}`), { x: W - 122, y: 790, size: 20, font: fontBold, color: rgb(1, 1, 1) });
+        sPage.drawText(stripLatexText(`${ev.pct}% - ${ev.verdict || 'Evaluated'}`).slice(0, 18), { x: W - 132, y: 768, size: 8.5, font: fontBold, color: rgb(0.99, 0.55, 0.60) });
+
+        let y = 716;
+
+        // Question Box
+        const qLines = wrap(`Q: ${ev.question}`, 88).slice(0, 3);
+        const qBoxH = Math.max(38, qLines.length * 13 + 16);
+        sPage.drawRectangle({ x: 24, y: y - qBoxH + 14, width: W - 48, height: qBoxH, color: rgb(0.97, 0.98, 1), borderColor: rgb(0.82, 0.86, 0.94), borderWidth: 1 });
+        qLines.forEach((l, li) => sPage.drawText(l, { x: 34, y: y - li * 13, size: 9.5, font: fontBold, color: slate }));
+        y -= qBoxH + 14;
+
+        // Examiner Verdict Box
+        const vLines = wrap(ev.verdict + ' — ' + ((ev.feedback || [])[0] || ''), 94).slice(0, 3);
+        const vBoxH = Math.max(46, vLines.length * 12.5 + 24);
+        sPage.drawRectangle({ x: 24, y: y - vBoxH + 14, width: W - 48, height: vBoxH, color: rgb(1, 0.97, 0.97), borderColor: rgb(0.96, 0.78, 0.80), borderWidth: 1 });
+        sPage.drawText('EXAMINER VERDICT', { x: 34, y: y - 1, size: 8.5, font: fontBold, color: red });
+        vLines.forEach((l, li) => sPage.drawText(l, { x: 34, y: y - 15 - li * 12, size: 8.5, font, color: slate }));
+        y -= vBoxH + 14;
+
+        // 5-Pillar Rubric Card
+        const rBoxH = 112;
+        sPage.drawRectangle({ x: 24, y: y - rBoxH + 14, width: W - 48, height: rBoxH, color: rgb(1, 1, 1), borderColor: rgb(0.84, 0.87, 0.92), borderWidth: 1 });
+        sPage.drawText('5-PILLAR UPSC SOCIOLOGY RUBRIC', { x: 34, y: y - 2, size: 8.5, font: fontBold, color: navy });
+        const barColors = [blue, cyan, purple, green, amber];
+        let ry = y - 20;
+        (ev.rubrics || []).slice(0, 5).forEach((r, idx) => {
+          const score = Number(r.score) || 0;
+          sPage.drawText(stripLatexText(r.name).slice(0, 26), { x: 34, y: ry, size: 8.5, font: fontBold, color: slate });
+          sPage.drawText(stripLatexText(`${score}/10`), { x: 170, y: ry, size: 8.5, font: fontBold, color: barColors[idx % barColors.length] });
+          sPage.drawRectangle({ x: 215, y: ry - 1, width: 120, height: 7, color: rgb(0.90, 0.92, 0.96) });
+          sPage.drawRectangle({ x: 215, y: ry - 1, width: Math.min(120, Math.max(0, score * 12)), height: 7, color: barColors[idx % barColors.length] });
+          ry -= 18;
+        });
+        y -= rBoxH + 14;
+
+        // Side-by-side Strengths (Green) vs GS-Trap & Weaknesses (Red)
+        const colW = (W - 60) / 2;
+        const cardH = 92;
+        sPage.drawRectangle({ x: 24, y: y - cardH + 14, width: colW, height: cardH, color: rgb(0.94, 0.99, 0.96), borderColor: rgb(0.75, 0.92, 0.82), borderWidth: 1 });
+        sPage.drawRectangle({ x: 24, y: y - cardH + 14, width: colW, height: 4, color: green });
+        sPage.drawText('STRENGTHS', { x: 34, y: y - 2, size: 8.5, font: fontBold, color: green });
+        const strLines = wrap('+ Structured presentation addressing core prompt.', 44).slice(0, 4);
+        strLines.forEach((l, li) => sPage.drawText(l, { x: 34, y: y - 18 - li * 12, size: 8, font, color: slate }));
+
+        sPage.drawRectangle({ x: 36 + colW, y: y - cardH + 14, width: colW, height: cardH, color: rgb(1, 0.96, 0.96), borderColor: rgb(0.95, 0.76, 0.78), borderWidth: 1 });
+        sPage.drawRectangle({ x: 36 + colW, y: y - cardH + 14, width: colW, height: 4, color: red });
+        sPage.drawText('GS-TRAP & WEAKNESSES', { x: 46 + colW, y: y - 2, size: 8.5, font: fontBold, color: red });
+        const weakText = (ev.feedback || []).slice(0, 2).map(f => '- ' + f).join(' ');
+        wrap(weakText, 44).slice(0, 5).forEach((l, li) => sPage.drawText(l, { x: 46 + colW, y: y - 18 - li * 12, size: 8, font, color: slate }));
+        y -= cardH + 18;
+
+        // Thinker Flashcards (3 across)
+        sPage.drawText('THINKER FLASHCARDS (ADD THESE FOR +1.5 TO +2 MARKS)', { x: 24, y, size: 8.5, font: fontBold, color: blue });
+        y -= 10;
+        const thinkers = (ev.missingThinkers || []).slice(0, 3);
+        const fW = (W - 64) / 3;
+        thinkers.forEach((t, idx) => {
+          const fx = 24 + idx * (fW + 8);
+          sPage.drawRectangle({ x: fx, y: y - 48, width: fW, height: 48, color: rgb(0.94, 0.97, 1), borderColor: rgb(0.75, 0.85, 0.98), borderWidth: 1 });
+          sPage.drawRectangle({ x: fx, y: y - 4, width: fW, height: 4, color: blue });
+          wrap(t, 28).slice(0, 2).forEach((l, li) => sPage.drawText(l, { x: fx + 8, y: y - 18 - li * 12, size: 8, font: fontBold, color: blue }));
+        });
+        y -= 66;
+
+        // Suggested Flowchart / Diagram Box
+        sPage.drawRectangle({ x: 24, y: y - 54, width: W - 48, height: 54, color: rgb(0.92, 0.99, 0.97), borderColor: cyan, borderWidth: 1 });
+        sPage.drawText('SUGGESTED FLOWCHART / DIAGRAM FOR YOUR ANSWER', { x: 34, y: y - 14, size: 8.5, font: fontBold, color: cyan });
+        wrap('Hub-and-Spoke Diagram: Core Concept -> Classical Thinker -> Indian Empirical Case -> Critique -> Synthesis.', 94).slice(0, 2)
+          .forEach((l, li) => sPage.drawText(l, { x: 34, y: y - 28 - li * 12, size: 8, font, color: slate }));
+        y -= 70;
+
+        // Topper Blueprint Box
+        const bpH = 128;
+        sPage.drawRectangle({ x: 24, y: y - bpH, width: W - 48, height: bpH, color: rgb(0.97, 0.97, 1), borderColor: purple, borderWidth: 1 });
+        sPage.drawRectangle({ x: 24, y: y - bpH, width: 4, height: bpH, color: purple });
+        sPage.drawText('HOW A TOPPER WOULD WRITE THIS (BLUEPRINT)', { x: 36, y: y - 14, size: 8.5, font: fontBold, color: purple });
+        const bpLines = wrap(ev.atomText || 'Intro (~25w) -> Thinkers & Debates -> Indian Case Studies -> Balanced Conclusion.', 94).slice(0, 8);
+        bpLines.forEach((l, li) => sPage.drawText(l, { x: 36, y: y - 30 - li * 12, size: 8, font, color: slate }));
+
+        // Footer
+        sPage.drawText('Pailot Sociology Master Room | UPSC Optional Examiner-Grade Evaluation Portal', { x: 24, y: 20, size: 7.5, font: fontItalic, color: muted });
+        sPage.drawText('Executive Summary', { x: W - 98, y: 20, size: 7.5, font: fontBold, color: muted });
+
+        const outBytes = await pdfDoc.save();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([outBytes], { type: 'application/pdf' }));
+        a.download = `UPSC-Sociology-ANNOTATED-${qcabRasterPages.length}p-${ev.marks}of${ev.maxMarks}.pdf`;
+        a.click();
+        showToast(`Exported ${qcabRasterPages.length} annotated page(s) + Executive Summary!`);
+      } catch (err) {
+        console.error(err);
+        downloadEvaluationPDF(ev);
+      }
+    };
 
     /* Boot */
     loadState();
