@@ -702,17 +702,21 @@
                 <button data-mode="cross-microunit" onclick="setMockMode('cross-microunit')" class="mock-mode-chip px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-slate-700">Cross Sub-unit</button>
               </div>
               <div id="mockSelectorList" class="max-h-60 overflow-y-auto custom-scroll border border-slate-200 dark:border-slate-700 rounded-xl p-2 bg-slate-50 dark:bg-slate-800/50 space-y-1"></div>
-              <div class="flex flex-wrap items-center gap-2">
-                <label class="text-xs font-semibold text-slate-500">Questions:</label>
-                <input id="mockCountInput" type="number" min="1" max="50" value="5" class="w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-                <label class="text-xs font-semibold text-slate-500">Marks:</label>
-                <select id="mockMarkScheme" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
-                  <option value="mixed_10_20" selected>Mixed (10M &amp; 20M)</option>
-                  <option value="10">All 10M (150w)</option>
-                  <option value="20">All 20M (300w)</option>
-                  <option value="15">All 15M (250w)</option>
-                </select>
-                <button onclick="generateCustomMock()" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold">Generate Custom Mock</button>
+              <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5">
+                  <span class="text-xs font-bold text-blue-600 dark:text-blue-400">10M Qs:</span>
+                  <button type="button" onclick="adjustMockMarkCount('10', -1)" class="w-6 h-6 rounded-md bg-slate-200 dark:bg-slate-700 font-bold text-xs">−</button>
+                  <input id="mock10CountInput" type="number" min="0" max="40" value="5" oninput="updateMockMixSummary()" class="w-12 text-center bg-transparent text-sm font-bold focus:outline-none" />
+                  <button type="button" onclick="adjustMockMarkCount('10', 1)" class="w-6 h-6 rounded-md bg-slate-200 dark:bg-slate-700 font-bold text-xs">+</button>
+                </div>
+                <div class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5">
+                  <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400">20M Qs:</span>
+                  <button type="button" onclick="adjustMockMarkCount('20', -1)" class="w-6 h-6 rounded-md bg-slate-200 dark:bg-slate-700 font-bold text-xs">−</button>
+                  <input id="mock20CountInput" type="number" min="0" max="40" value="5" oninput="updateMockMixSummary()" class="w-12 text-center bg-transparent text-sm font-bold focus:outline-none" />
+                  <button type="button" onclick="adjustMockMarkCount('20', 1)" class="w-6 h-6 rounded-md bg-slate-200 dark:bg-slate-700 font-bold text-xs">+</button>
+                </div>
+                <span id="mockMixSummary" class="text-xs font-semibold text-slate-600 dark:text-slate-300">Mix: 5×10M + 5×20M = 150M</span>
+                <button id="genCustomMockBtn" onclick="generateCustomMock()" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold">Generate Custom Mock (AI)</button>
               </div>
             </div>
 
@@ -720,8 +724,17 @@
             <div class="rounded-2xl bg-white/95 dark:bg-slate-900/95 glass-card border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 id="mockOutputTitle" class="font-bold text-base">Generated QCA Booklet</h3>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 id="mockOutputTitle" class="font-bold text-base">Generated QCA Booklet</h3>
+                    <span id="mockAiPctBadge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">AI Framed: 0%</span>
+                  </div>
                   <p id="mockOutputMeta" class="text-xs text-slate-500 dark:text-slate-400">Saved automatically to Mock Test History</p>
+                  <div id="mockAiProgressWrap" class="hidden mt-2 space-y-1">
+                    <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                      <div id="mockAiProgressBar" class="h-full bg-gradient-to-r from-blue-600 to-teal-500 transition-all duration-300" style="width:0%"></div>
+                    </div>
+                    <p id="mockAiProgressText" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">Waiting for AI...</p>
+                  </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 no-print">
                   <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">
@@ -1948,7 +1961,7 @@
         const W = 595.28;
         const H = 841.89;
         const testCode = String(mock.id || '').replace(/[^0-9]/g, '').slice(-4) || '3346';
-        const paperLabel = mock.paper === 'II' ? 'PAPER II' : 'PAPER I';
+        const paperLabel = mock.paper === 'II' ? 'PAPER II' : (mock.paper === 'MIXED' ? 'PAPER I & II (MIXED)' : 'PAPER I');
         const dateStr = new Date(mock.createdAt || Date.now()).toLocaleDateString('en-IN');
 
         const cleanPdf = (str) => String(str || '')
@@ -2743,7 +2756,7 @@
       return `${chosen} ${body.charAt(0).toLowerCase()}${body.slice(1)}`.replace(/\s+/g, ' ').trim().replace(/([^.?!])$/, '$1.');
     }
 
-    async function frameMockQuestionsWithAI(qSet, paper, strategy) {
+    async function frameMockQuestionsWithAI(qSet, paper, strategy, onProgress) {
       if (!Array.isArray(qSet) || !qSet.length) return qSet;
       const hasKey = Boolean(
         (state.settings?.geminiKey || '').trim() ||
@@ -2751,7 +2764,7 @@
         (state.settings?.claudeKey || '').trim()
       );
       if (!hasKey) {
-        throw new Error('Configure a Gemini, OpenAI, or Claude API key in Settings — pure AI question framing requires a live AI engine (heuristic templates disabled).');
+        throw new Error('Configure a Gemini, OpenAI, or Claude API key in Settings — 100% AI question framing requires a live AI engine.');
       }
 
       const caContext = (state.atoms || [])
@@ -2759,20 +2772,20 @@
         .map(a => `- [${a.category || 'CA'} · ${a.tag || ''}] ${a.text}`)
         .join('\n');
 
-      // Summarize PYQ trend & high-yield units from the user's vault
       const unitCounts = {};
-      state.pyqs.filter(q => q.paper === paper).forEach(q => {
+      state.pyqs.filter(q => paper === 'MIXED' || q.paper === paper).forEach(q => {
         unitCounts[q.unit] = (unitCounts[q.unit] || 0) + 1;
       });
       const highYieldSummary = Object.entries(unitCounts)
         .sort((a, b) => b[1] - a[1])
-        .slice(0, 12)
+        .slice(0, 14)
         .map(([u, c]) => `- ${u}: ${c} PYQs`)
         .join('\n');
 
       const compactQs = qSet.map((q, i) => ({
         idx: i,
         label: q.label || `Q${i + 1}`,
+        paper: q.paper || (paper === 'II' ? 'II' : 'I'),
         section: q.section || 'A',
         marks: q.marks,
         unit: q.unit,
@@ -2780,38 +2793,60 @@
         trendReference: q.text
       }));
 
-      const batchSize = 10;
       const framedMap = new Map();
 
-      for (let start = 0; start < compactQs.length; start += batchSize) {
-        const chunk = compactQs.slice(start, start + batchSize);
+      async function requestBatch(items, attemptLabel) {
         const prompt = [
-          `You are a senior UPSC CSE Sociology Optional paper-setter designing fresh Paper ${paper} questions (${strategy}).`,
+          `You are a senior UPSC CSE Sociology Optional paper-setter designing fresh ${paper === 'MIXED' ? 'Paper I & Paper II' : 'Paper ' + paper} questions (${strategy}).`,
           'DO NOT use fixed sentence templates or merely prepend command verbs to old PYQs.',
-          'Write ORIGINAL, analytical, UPSC-standard questions grounded in:',
+          'Write ORIGINAL, analytical, UPSC-standard QCAB questions grounded in:',
           '1. PYQ trends & high-yield micro-units from the vault summary below,',
-          '2. Contemporary Indian & global current affairs (e.g., gig/platform work, AI & algorithmic control, DPDP/data governance, climate displacement, caste-class-gender intersectionality, demographic ageing, urbanization),',
+          '2. Contemporary Indian & global current affairs (gig/platform work, AI & algorithmic control, DPDP/data governance, climate displacement, caste-class-gender intersectionality, demographic ageing, urbanization),',
           '3. Core sociological thinkers & conceptual debates (avoid generic GS-level framing).',
-          'Return STRICT JSON ONLY: {"items":[{"idx":0,"text":"..."}]}',
-          highYieldSummary ? `High-Yield PYQ Trend Summary (Paper ${paper}):\n${highYieldSummary}` : '',
+          `Return STRICT JSON ONLY with an entry for EVERY single idx (${items.map(x => x.idx).join(', ')}): {"items":[{"idx":0,"text":"..."}]}`,
+          highYieldSummary ? `High-Yield PYQ Trend Summary:\n${highYieldSummary}` : '',
           caContext ? `Current Affairs & Thinker Atoms:\n${caContext}` : '',
-          `Slots to generate ORIGINAL questions for:\n${JSON.stringify(chunk)}`
+          `Slots to generate ORIGINAL questions for (${attemptLabel}):\n${JSON.stringify(items)}`
         ].filter(Boolean).join('\n\n');
 
         const raw = await callSelectedAiJson(prompt, []);
         const parsed = JSON.parse(raw);
         const list = Array.isArray(parsed?.items) ? parsed.items : [];
         list.forEach(it => {
-          if (typeof it?.idx === 'number' && typeof it?.text === 'string' && it.text.trim()) {
+          if (typeof it?.idx === 'number' && typeof it?.text === 'string' && it.text.trim().length > 15) {
             framedMap.set(it.idx, it.text.trim());
           }
         });
       }
 
+      const batchSize = 5;
+      for (let start = 0; start < compactQs.length; start += batchSize) {
+        const chunk = compactQs.slice(start, start + batchSize);
+        await requestBatch(chunk, `batch ${Math.floor(start / batchSize) + 1}`);
+        if (typeof onProgress === 'function') {
+          onProgress(framedMap.size, compactQs.length, `AI framed ${framedMap.size}/${compactQs.length} questions`);
+        }
+      }
+
+      // Retry any missing items up to 2 passes to guarantee 100% AI framing
+      for (let retry = 1; retry <= 2; retry++) {
+        const missing = compactQs.filter(item => !framedMap.has(item.idx));
+        if (!missing.length) break;
+        if (typeof onProgress === 'function') {
+          onProgress(framedMap.size, compactQs.length, `Retrying ${missing.length} missing question(s) (pass ${retry})...`);
+        }
+        await requestBatch(missing, `retry pass ${retry}`);
+      }
+
+      const stillMissing = compactQs.filter(item => !framedMap.has(item.idx));
+      if (stillMissing.length) {
+        throw new Error(`AI only framed ${framedMap.size}/${compactQs.length} questions (${stillMissing.length} missing). Strict 100% AI mode blocked saving an incomplete mock — please retry.`);
+      }
+
       return qSet.map((q, i) => ({
         ...q,
-        text: framedMap.get(i) || q.text,
-        aiFramed: framedMap.has(i)
+        text: framedMap.get(i),
+        aiFramed: true
       }));
     }
 
@@ -2874,53 +2909,143 @@
       });
     }
 
-    function generateCustomMock() {
+    function adjustMockMarkCount(markType, delta) {
+      const id = markType === '20' ? 'mock20CountInput' : 'mock10CountInput';
+      const el = document.getElementById(id);
+      if (!el) return;
+      const next = Math.max(0, Math.min(40, (Number(el.value) || 0) + delta));
+      el.value = String(next);
+      updateMockMixSummary();
+    }
+
+    function updateMockMixSummary() {
+      const c10 = Math.max(0, Number(document.getElementById('mock10CountInput')?.value) || 0);
+      const c20 = Math.max(0, Number(document.getElementById('mock20CountInput')?.value) || 0);
+      const totalM = c10 * 10 + c20 * 20;
+      const lbl = document.getElementById('mockMixSummary');
+      if (lbl) lbl.textContent = `Mix: ${c10}×10M + ${c20}×20M = ${totalM}M`;
+    }
+
+    function setMockAiProgress(pct, text) {
+      const wrap = document.getElementById('mockAiProgressWrap');
+      const bar = document.getElementById('mockAiProgressBar');
+      const txt = document.getElementById('mockAiProgressText');
+      const badge = document.getElementById('mockAiPctBadge');
+      if (wrap) wrap.classList.remove('hidden');
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      if (bar) bar.style.width = clamped + '%';
+      if (txt) txt.textContent = text;
+      if (badge) badge.textContent = `AI Framed: ${clamped}%`;
+    }
+
+    async function generateCustomMock() {
       const sel = Array.from(document.querySelectorAll('input[name="mockSel"]:checked')).map(x => x.value);
-      const count = Math.max(1, Number(document.getElementById('mockCountInput').value) || 5);
+      const c10 = Math.max(0, Number(document.getElementById('mock10CountInput')?.value) || 0);
+      const c20 = Math.max(0, Number(document.getElementById('mock20CountInput')?.value) || 0);
+      if (c10 + c20 === 0) {
+        showToast('Add at least one 10M or 20M question.');
+        return;
+      }
+
+      const hasKey = Boolean(
+        (state.settings?.geminiKey || '').trim() ||
+        (state.settings?.openAiKey || '').trim() ||
+        (state.settings?.claudeKey || '').trim()
+      );
+      if (!hasKey) {
+        setMockAiProgress(0, 'No AI API key found — configure Gemini/OpenAI/Claude in Settings to frame with AI.');
+        showToast('Configure an AI API key in Settings first.');
+        return;
+      }
+
       let pool = state.pyqs.filter(q => {
         if (!sel.length) return true;
         if (mockMode === 'unit' || mockMode === 'cross-unit') return sel.includes(q.unit);
         return sel.includes(q.microunit);
       });
       if (!pool.length) pool = [...state.pyqs];
-      const scheme = document.getElementById('mockMarkScheme')?.value || 'mixed_10_20';
-      const chosen = Array.from({ length: count }, (_, idx) => {
+
+      const markSlots = [
+        ...Array.from({ length: c10 }, () => 10),
+        ...Array.from({ length: c20 }, () => 20)
+      ];
+      const chosen = markSlots.map((marks, idx) => {
         const base = pool[idx % pool.length];
-        const marks = scheme === '10' ? 10 : scheme === '20' ? 20 : scheme === '15' ? 15 : (idx % 2 === 0 ? 10 : 20);
-        return { ...base, marks, wordLimit: marks >= 20 ? 300 : marks === 15 ? 250 : 150, text: applyUpscDirective(base.text, marks, idx) };
+        return {
+          ...base,
+          marks,
+          wordLimit: marks >= 20 ? 300 : 150,
+          text: base.text,
+          aiFramed: false
+        };
       });
-      const mock = {
-        id: 'MOCK-' + Date.now(),
-        createdAt: new Date().toISOString(),
-        paper: chosen[0]?.paper || 'I',
-        title: `Custom ${mockMode.toUpperCase()} Mock (${chosen.length} Qs · ${scheme.replace('_', ' ')})`,
-        totalMarks: chosen.reduce((s, q) => s + q.marks, 0),
-        questions: chosen
-      };
-      currentMockObject = mock;
-      state.mockHistory.unshift(mock);
-      saveState();
-      renderMockOutput(mock);
-      showToast('Custom Mock built — framing with AI...');
-      frameMockQuestionsWithAI(chosen, mock.paper, mockMode).then(framed => {
-        mock.questions = framed;
-        if (currentMockObject?.id === mock.id) {
-          currentMockObject = mock;
-          renderMockOutput(mock);
+
+      const btn = document.getElementById('genCustomMockBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'AI Framing...'; }
+      document.getElementById('mockOutputTitle').textContent = `Framing Custom ${mockMode.toUpperCase()} Mock (${c10}×10M + ${c20}×20M)`;
+      document.getElementById('mockOutputMeta').textContent = 'Waiting for AI — not using instant templates';
+      setMockAiProgress(5, `Sending ${chosen.length} slots to AI (PYQ trend + CA + high-yield)...`);
+
+      try {
+        const total = chosen.length;
+        const batchSize = 5;
+        const framed = [...chosen];
+        let doneCount = 0;
+
+        const mockPaperScope = [...new Set(chosen.map(q => q.paper).filter(Boolean))].length > 1 ? 'MIXED' : (chosen[0]?.paper || 'I');
+        const aiAll = await frameMockQuestionsWithAI(chosen, mockPaperScope, mockMode, (done, tot, msg) => {
+          doneCount = done;
+          const pctNow = Math.round((done / tot) * 100);
+          setMockAiProgress(pctNow, `${msg} (${pctNow}%)`);
+        });
+        for (let j = 0; j < aiAll.length; j++) {
+          framed[j] = aiAll[j];
         }
+        doneCount = framed.filter(q => q.aiFramed).length;
+        if (doneCount < total) {
+          throw new Error(`Strict 100% AI check failed (${doneCount}/${total}). Nothing saved to history.`);
+        }
+
+        const aiPct = Math.round((doneCount / total) * 100);
+        const mock = {
+          id: 'MOCK-' + Date.now(),
+          createdAt: new Date().toISOString(),
+          paper: ([...new Set(framed.map(q => q.paper).filter(Boolean))].length > 1 ? 'MIXED' : (framed[0]?.paper || 'I')),
+          title: `Custom ${mockMode.toUpperCase()} Mock (${c10}×10M + ${c20}×20M)`,
+          totalMarks: framed.reduce((s, q) => s + q.marks, 0),
+          aiFramedPct: aiPct,
+          questions: framed
+        };
+        currentMockObject = mock;
+        state.mockHistory.unshift(mock);
         saveState();
-        showToast('AI-framed Custom Mock ready!');
-      });
+        renderMockOutput(mock);
+        setMockAiProgress(aiPct, `Completed · ${doneCount}/${total} framed by AI (${aiPct}%)`);
+        showToast(`Mock ready · ${aiPct}% framed by AI.`);
+      } catch (err) {
+        setMockAiProgress(0, `AI framing failed: ${err.message || 'Check API key/quota'}`);
+        showToast(`AI framing failed: ${err.message}`);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Generate Custom Mock (AI)'; }
+      }
     }
 
     function renderMockOutput(mock) {
+      const total = mock.questions.length || 1;
+      const aiCount = mock.questions.filter(q => q.aiFramed).length;
+      const aiPct = typeof mock.aiFramedPct === 'number' ? mock.aiFramedPct : Math.round((aiCount / total) * 100);
       document.getElementById('mockOutputTitle').textContent = mock.title;
-      document.getElementById('mockOutputMeta').textContent = `${mock.questions.length} Questions · ${mock.totalMarks} Marks`;
+      document.getElementById('mockOutputMeta').textContent = `${mock.questions.length} Questions · ${mock.totalMarks} Marks · ${mock.paper === 'MIXED' ? 'Paper I & II' : 'Paper ' + mock.paper} · AI Framed: ${aiPct}%`;
+      const badge = document.getElementById('mockAiPctBadge');
+      if (badge) badge.textContent = `AI Framed: ${aiPct}%`;
       document.getElementById('mockOutputBody').innerHTML = mock.questions.map((q, idx) => `
         <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1">
-          <div class="flex justify-between text-[11px] font-bold text-blue-600 dark:text-blue-400">
+          <div class="flex justify-between items-center gap-2 text-[11px] font-bold text-blue-600 dark:text-blue-400">
             <span>Q${idx + 1}. (${q.marks}M · ${q.year})</span>
-            <span>P-${q.paper} · ${q.unit.replace(/^P2 /, '')}</span>
+            <span class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 rounded ${q.aiFramed ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'}">${q.aiFramed ? 'AI 100%' : 'PYQ Seed'}</span>
+              <span>P-${q.paper} · ${q.unit.replace(/^P2 /, '')}</span>
+            </span>
           </div>
           <p class="text-xs sm:text-sm">${q.text}</p>
         </div>
