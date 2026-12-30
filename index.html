@@ -200,6 +200,9 @@
           <span>📜</span><span class="truncate">History &amp; Records</span>
           <span id="navHistoryBadge" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 font-semibold">0</span>
         </button>
+        <button data-view="feedback" onclick="switchView('feedback')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <span>📝</span><span class="truncate">Feedback &amp; Extras</span>
+        </button>
         <button data-view="atoms" onclick="switchView('atoms')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition">
           <span>🧠</span><span class="truncate">Thinker &amp; CA Bank</span>
           <span id="navAtomBadge" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 font-semibold">0</span>
@@ -527,7 +530,24 @@
                   <div id="resRubrics" class="space-y-2"></div>
                 </div>
 
-                <div id="resMarginNotesBox" class="space-y-1.5">
+                <div id="resPenCanvasBox" class="space-y-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">🖊️ Multi-Color Examiner Pen Sheet</span>
+                    <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                      <button type="button" onclick="setPenColor('#dc2626')" class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-300">Red (Fix)</button>
+                      <button type="button" onclick="setPenColor('#2563eb')" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-300">Blue (Thinker)</button>
+                      <button type="button" onclick="setPenColor('#16a34a')" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-300">Green (Good)</button>
+                      <button type="button" onclick="setPenColor('#d97706')" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 border border-amber-300">Amber (Note)</button>
+                      <button type="button" onclick="clearPenCanvas()" class="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">Clear</button>
+                    </div>
+                  </div>
+                  <div class="relative rounded-xl overflow-hidden border border-slate-300 dark:border-slate-600 bg-white">
+                    <canvas id="examinerPenCanvas" width="760" height="420" class="w-full h-auto cursor-crosshair touch-none block"></canvas>
+                  </div>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Your uploaded sheet or answer is rendered below with color-coded examiner annotations. You can also draw directly on the sheet with Red / Blue / Green / Amber pens.</p>
+                </div>
+
+                                <div id="resMarginNotesBox" class="space-y-1.5">
                   <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Paragraph-Level Margin Notes</div>
                   <div id="resMarginNotes" class="space-y-1.5 text-xs"></div>
                 </div>
@@ -603,7 +623,10 @@
               <h3 class="font-bold text-base">PYQ Room Vault</h3>
               <span id="vaultCountPill" class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-300">0 questions</span>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+              <select id="vaultYearFilter" onchange="renderVault()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                <option value="ALL">All Years</option>
+              </select>
               <select id="vaultPaperFilter" onchange="renderVault()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
                 <option value="ALL">All Papers</option>
                 <option value="I">Paper I</option>
@@ -745,7 +768,32 @@
           </div>
         </section>
 
-        <!-- VIEW 6: THINKER & CA BANK -->
+        <!-- VIEW 5B: FEEDBACK & EXTRAS PAGE -->
+        <section id="view-feedback" class="portal-view hidden space-y-5">
+          <div class="rounded-2xl bg-white/95 dark:bg-slate-900/95 glass-card border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-base">Additional Page: Examiner Feedback, Reflections &amp; Rubric Notes</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Centralized log of all red/blue/green/amber evaluations, rewrite targets, and extra notes</p>
+              </div>
+              <button onclick="renderFeedbackExtras()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">↻ Refresh</button>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-200">Personal Action Note / Examiner Follow-up</label>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="feedbackNoteInput" type="text" placeholder="e.g., Add M.N. Srinivas &amp; PLFS data in 10M answers..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm" />
+                <button onclick="addFeedbackNote()" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shrink-0">+ Save Note</button>
+              </div>
+              <div id="feedbackNotesList" class="space-y-1.5 pt-1 text-xs"></div>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Evaluated Answer Feedback Archive</h4>
+              <div id="feedbackExtrasList" class="space-y-2.5 text-xs sm:text-sm"></div>
+            </div>
+          </div>
+        </section>
+
+                <!-- VIEW 6: THINKER & CA BANK -->
         <section id="view-atoms" class="portal-view hidden space-y-5">
           <!-- Push CA / Quote Form -->
           <div class="rounded-2xl bg-white/95 dark:bg-slate-900/95 glass-card border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
@@ -1065,6 +1113,7 @@
       }
     };
 
+    let activeView = 'dashboard';
     let lastEvaluation = null;
     let currentMockObject = null;
     let uploadedEvalImage = null;
@@ -1340,11 +1389,13 @@
       pyq: 'PYQ Vault & Bulk Importer',
       mock: 'Mock Test Builder (250M UPSC & Custom)',
       history: 'History & Complete Activity Records',
+      feedback: 'Examiner Feedback, Reflections & Extras',
       atoms: 'Thinker Quotes, CA & Revision Bank',
       settings: 'Settings, Photos & Sync'
     };
 
     function switchView(viewId) {
+      activeView = viewId;
       document.querySelectorAll('.portal-view').forEach(v => v.classList.add('hidden'));
       document.getElementById('view-' + viewId).classList.remove('hidden');
       document.querySelectorAll('.nav-btn').forEach(b => {
@@ -1359,6 +1410,7 @@
       if (viewId === 'pyq') renderVault();
       if (viewId === 'mock') renderMockSelectors();
       if (viewId === 'history') renderHistory();
+      if (viewId === 'feedback') renderFeedbackExtras();
       if (viewId === 'atoms') renderAtoms();
       if (viewId === 'settings') populateSettings();
     }
@@ -1686,11 +1738,13 @@
       const wordLimit = maxMarks === 10 ? 150 : maxMarks === 15 ? 250 : 300;
 
       let res = null;
-      const hasAiKey = Boolean(
-        (state.settings.provider === 'gemini' && state.settings.geminiKey) ||
-        (state.settings.provider === 'claude' && state.settings.claudeKey) ||
-        (state.settings.provider === 'chatgpt' && state.settings.openAiKey)
+      const prov = state.settings.provider || 'gemini_then_openai';
+      const hasAiKey = prov !== 'heuristic' && Boolean(
+        (state.settings.geminiKey && state.settings.geminiKey.trim()) ||
+        (state.settings.openAiKey && state.settings.openAiKey.trim()) ||
+        (state.settings.claudeKey && state.settings.claudeKey.trim())
       );
+      let pass1 = { transcript: answer || '', unreadableNotes: '', estimatedWords: answer ? answer.split(/\s+/).length : 0, detectedQuestion: '' };
 
       if (hasAiKey) {
         try {
@@ -1701,8 +1755,6 @@
             'Do NOT invent or hallucinate unreadable words.',
             'If no question prompt was typed, also extract the question(s) visible in the PDF/sheet. Return STRICT JSON: {"detectedQuestion":"...","transcript":"...","unreadableNotes":"...","estimatedWords":0}'
           ].join(' ') + `\nTyped Answer:\n${answer || '[None]'}`;
-
-          let pass1 = { transcript: answer || '', unreadableNotes: '', estimatedWords: answer ? answer.split(/\s+/).length : 0 };
           try {
             const p1Raw = await callSelectedAiJson(pass1Prompt, inlineParts);
             const p1Parsed = JSON.parse(p1Raw);
@@ -2556,12 +2608,21 @@
     }
 
     function renderVault() {
+      const yearSel = document.getElementById('vaultYearFilter');
+      if (yearSel) {
+        const prev = yearSel.value || 'ALL';
+        const years = [...new Set(state.pyqs.map(q => q.year).filter(Boolean))].sort((a, b) => b - a);
+        yearSel.innerHTML = `<option value="ALL">All Years</option>` + years.map(y => `<option value="${y}">${y}</option>`).join('');
+        yearSel.value = years.map(String).includes(prev) ? prev : 'ALL';
+      }
+      const yf = yearSel ? yearSel.value : 'ALL';
       const pf = document.getElementById('vaultPaperFilter').value;
       const sf = document.getElementById('vaultSectionFilter').value;
       const ff = document.getElementById('vaultFreqFilter').value;
       const q = document.getElementById('vaultSearch').value.toLowerCase();
 
       const list = state.pyqs.filter(item => {
+        if (yf !== 'ALL' && String(item.year) !== yf) return false;
         if (pf !== 'ALL' && item.paper !== pf) return false;
         if (sf !== 'ALL' && item.section !== sf) return false;
         if (ff !== 'ALL' && item.frequencyTier !== ff) return false;
@@ -2690,13 +2751,23 @@
         (state.settings?.claudeKey || '').trim()
       );
       if (!hasKey) {
-        logEngine('info', 'Mock AI framing skipped (no API key) — using syllabus-aware UPSC directive pass.');
-        return qSet;
+        throw new Error('Configure a Gemini, OpenAI, or Claude API key in Settings — pure AI question framing requires a live AI engine (heuristic templates disabled).');
       }
 
       const caContext = (state.atoms || [])
-        .slice(0, 12)
+        .slice(0, 20)
         .map(a => `- [${a.category || 'CA'} · ${a.tag || ''}] ${a.text}`)
+        .join('\n');
+
+      // Summarize PYQ trend & high-yield units from the user's vault
+      const unitCounts = {};
+      state.pyqs.filter(q => q.paper === paper).forEach(q => {
+        unitCounts[q.unit] = (unitCounts[q.unit] || 0) + 1;
+      });
+      const highYieldSummary = Object.entries(unitCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 12)
+        .map(([u, c]) => `- ${u}: ${c} PYQs`)
         .join('\n');
 
       const compactQs = qSet.map((q, i) => ({
@@ -2706,50 +2777,42 @@
         marks: q.marks,
         unit: q.unit,
         microunit: q.microunit,
-        seedText: q.text
+        trendReference: q.text
       }));
 
-      // Process in batches of 14 so 28-question 250M papers never truncate JSON
-      const batchSize = 14;
+      const batchSize = 10;
       const framedMap = new Map();
 
       for (let start = 0; start < compactQs.length; start += batchSize) {
         const chunk = compactQs.slice(start, start + batchSize);
         const prompt = [
-          `You are a UPSC CSE Sociology Optional paper-setter framing a Paper ${paper} mock (${strategy}).`,
-          'Rewrite each item\'s "text" in authentic UPSC Sociology exam tone by grounding it in its syllabus unit/microunit, available PYQ seed, and current affairs/contemporary linkages.',
-          'STRICT RULES:',
-          '1. Zero duplicated or stacked command verbs (never output "Discuss give an account of..." or "Examine critically examine...").',
-          '2. Match directive to marks: 10M -> crisp 150w directives (Examine, Comment, Discuss, Critically examine, Analyse); 20M -> 300w analytical directives (Critically examine, Discuss, Critically evaluate, Compare and contrast, Analyse).',
-          '3. Weave contemporary Indian/global linkages where relevant (e.g., gig work, DPDP/AI, caste-class intersection, climate/displacement) without losing sociological theory.',
+          `You are a senior UPSC CSE Sociology Optional paper-setter designing fresh Paper ${paper} questions (${strategy}).`,
+          'DO NOT use fixed sentence templates or merely prepend command verbs to old PYQs.',
+          'Write ORIGINAL, analytical, UPSC-standard questions grounded in:',
+          '1. PYQ trends & high-yield micro-units from the vault summary below,',
+          '2. Contemporary Indian & global current affairs (e.g., gig/platform work, AI & algorithmic control, DPDP/data governance, climate displacement, caste-class-gender intersectionality, demographic ageing, urbanization),',
+          '3. Core sociological thinkers & conceptual debates (avoid generic GS-level framing).',
           'Return STRICT JSON ONLY: {"items":[{"idx":0,"text":"..."}]}',
+          highYieldSummary ? `High-Yield PYQ Trend Summary (Paper ${paper}):\n${highYieldSummary}` : '',
           caContext ? `Current Affairs & Thinker Atoms:\n${caContext}` : '',
-          `Questions to frame:\n${JSON.stringify(chunk)}`
+          `Slots to generate ORIGINAL questions for:\n${JSON.stringify(chunk)}`
         ].filter(Boolean).join('\n\n');
 
-        try {
-          const raw = await callSelectedAiJson(prompt, []);
-          const parsed = JSON.parse(raw);
-          const list = Array.isArray(parsed?.items) ? parsed.items : [];
-          list.forEach(it => {
-            if (typeof it?.idx === 'number' && typeof it?.text === 'string' && it.text.trim()) {
-              framedMap.set(it.idx, it.text.trim());
-            }
-          });
-        } catch (err) {
-          logEngine('warn', `Mock AI framing batch ${Math.floor(start / batchSize) + 1} fallback: ${err.message}`);
-        }
+        const raw = await callSelectedAiJson(prompt, []);
+        const parsed = JSON.parse(raw);
+        const list = Array.isArray(parsed?.items) ? parsed.items : [];
+        list.forEach(it => {
+          if (typeof it?.idx === 'number' && typeof it?.text === 'string' && it.text.trim()) {
+            framedMap.set(it.idx, it.text.trim());
+          }
+        });
       }
 
-      return qSet.map((q, i) => {
-        const aiText = framedMap.get(i);
-        if (!aiText) return q;
-        return {
-          ...q,
-          text: applyUpscDirective(aiText, q.marks, i),
-          aiFramed: true
-        };
-      });
+      return qSet.map((q, i) => ({
+        ...q,
+        text: framedMap.get(i) || q.text,
+        aiFramed: framedMap.has(i)
+      }));
     }
 
     function generateFull250Mock() {
@@ -3639,10 +3702,11 @@
     }
 
     async function v15CallOpenAIModel(model, apiKey, prompt, inlineParts = []) {
-      const firstImg = inlineParts.find(p => (p.inlineData?.mimeType || p.inline_data?.mime_type || '').startsWith('image/'));
-      const imgData = firstImg ? (firstImg.inlineData || firstImg.inline_data) : null;
-      const userContent = imgData && model !== 'gpt-3.5-turbo'
-        ? [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: `data:${imgData.mimeType || imgData.mime_type};base64,${imgData.data}` } }]
+      const imgParts = inlineParts
+        .filter(p => (p.inlineData?.mimeType || p.inline_data?.mime_type || '').startsWith('image/'))
+        .map(p => p.inlineData || p.inline_data);
+      const userContent = imgParts.length && model !== 'gpt-3.5-turbo'
+        ? [{ type: 'text', text: prompt }, ...imgParts.map(img => ({ type: 'image_url', image_url: { url: `data:${img.mimeType || img.mime_type};base64,${img.data}` } }))]
         : prompt;
       const body = {
         model,
@@ -4318,6 +4382,179 @@
         if (typeof showToast === 'function') showToast('JS Error: ' + (ev.message || 'Check console'));
       } catch (e) {}
     });
+
+
+    /* ============================================================
+       PATCHED: MULTI-COLOR EXAMINER PEN CANVAS + FEEDBACK & EXTRAS
+    ============================================================ */
+    let currentPenColor = '#dc2626';
+    let penDrawing = false;
+
+    function setPenColor(hex) {
+      currentPenColor = hex;
+      showToast('Pen color updated');
+    }
+
+    function clearPenCanvas() {
+      const c = document.getElementById('examinerPenCanvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      if (lastEvaluation) renderPenCanvasSheet(lastEvaluation);
+    }
+
+    function initPenCanvasListeners() {
+      const c = document.getElementById('examinerPenCanvas');
+      if (!c || c._penBound) return;
+      c._penBound = true;
+      const ctx = c.getContext('2d');
+      const getPos = (evt) => {
+        const rect = c.getBoundingClientRect();
+        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        return {
+          x: (clientX - rect.left) * (c.width / rect.width),
+          y: (clientY - rect.top) * (c.height / rect.height)
+        };
+      };
+      const start = (e) => {
+        penDrawing = true;
+        const p = getPos(e);
+        ctx.strokeStyle = currentPenColor;
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      };
+      const move = (e) => {
+        if (!penDrawing) return;
+        e.preventDefault();
+        const p = getPos(e);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      };
+      const stop = () => { penDrawing = false; };
+      c.addEventListener('mousedown', start);
+      c.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', stop);
+      c.addEventListener('touchstart', start, { passive: false });
+      c.addEventListener('touchmove', move, { passive: false });
+      window.addEventListener('touchend', stop);
+    }
+
+    function renderPenCanvasSheet(ev) {
+      const c = document.getElementById('examinerPenCanvas');
+      if (!c || !ev) return;
+      initPenCanvasListeners();
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      const drawAnnotations = () => {
+        // Red circular score stamp
+        ctx.save();
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(c.width - 72, 62, 38, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#dc2626';
+        ctx.font = 'bold 18px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${ev.marks}/${ev.maxMarks}`, c.width - 72, 64);
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.fillText(`${ev.pct}%`, c.width - 72, 82);
+        ctx.restore();
+
+        // Color-coded margin callouts
+        const items = [
+          { color: '#dc2626', label: 'FIX: ' + ((ev.feedback || [])[0] || 'Deepen critique & balance.') },
+          { color: '#2563eb', label: 'THINKER: ' + ((ev.missingThinkers || []).join(', ') || 'Cite named works') },
+          { color: '#16a34a', label: 'GOOD: ' + (ev.verdict || 'Evaluated') },
+          { color: '#d97706', label: 'NOTE: ' + ((ev.marginNotes || [])[0]?.note || ev.atomText || '') }
+        ];
+        ctx.font = 'bold 12px Inter, sans-serif';
+        let y = 128;
+        items.forEach(it => {
+          ctx.fillStyle = it.color;
+          ctx.fillText(it.label.slice(0, 92), 20, y);
+          y += 22;
+        });
+      };
+
+      if (uploadedEvalImage && uploadedEvalImage.startsWith('data:image')) {
+        const img = new Image();
+        img.onload = () => {
+          ctx.globalAlpha = 0.85;
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          ctx.globalAlpha = 1;
+          drawAnnotations();
+        };
+        img.src = uploadedEvalImage;
+      } else {
+        ctx.fillStyle = '#fffdf7';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.fillStyle = '#334155';
+        ctx.font = '12px Inter, sans-serif';
+        const lines = String(ev.transcript || ev.answer || '').split(/\s+/);
+        let ln = '', y = 40;
+        lines.slice(0, 120).forEach(w => {
+          if ((ln + ' ' + w).length > 82) {
+            ctx.fillText(ln, 20, y);
+            y += 18;
+            ln = w;
+          } else {
+            ln = (ln + ' ' + w).trim();
+          }
+        });
+        if (ln && y < c.height - 20) ctx.fillText(ln, 20, y);
+        drawAnnotations();
+      }
+    }
+
+    const _origRenderEvalOutput_patch = renderEvalOutput;
+    renderEvalOutput = function(ev) {
+      _origRenderEvalOutput_patch(ev);
+      setTimeout(() => renderPenCanvasSheet(ev), 40);
+    };
+
+    function addFeedbackNote() {
+      const inp = document.getElementById('feedbackNoteInput');
+      const text = (inp ? inp.value : '').trim();
+      if (!text) return showToast('Enter a note first.');
+      if (!Array.isArray(state.feedbackNotes)) state.feedbackNotes = [];
+      state.feedbackNotes.unshift({ id: 'fn-' + Date.now(), date: new Date().toLocaleDateString('en-IN'), text });
+      inp.value = '';
+      saveState();
+      renderFeedbackExtras();
+      showToast('Note saved to Feedback & Extras!');
+    }
+
+    function renderFeedbackExtras() {
+      const nList = document.getElementById('feedbackNotesList');
+      if (nList) {
+        const notes = Array.isArray(state.feedbackNotes) ? state.feedbackNotes : [];
+        nList.innerHTML = notes.map(n => `<div class="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"><span class="font-bold text-teal-600">${n.date}:</span> ${n.text}</div>`).join('') || '<div class="text-slate-400">No personal notes yet.</div>';
+      }
+      const box = document.getElementById('feedbackExtrasList');
+      if (!box) return;
+      if (!state.attempts.length) {
+        box.innerHTML = '<div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-slate-500">No evaluated answers yet. Evaluate an answer to populate this archive.</div>';
+        return;
+      }
+      box.innerHTML = state.attempts.map(a => `
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-blue-600 dark:text-blue-400">Paper ${a.paper} · ${a.unit}</span>
+            <span class="font-bold px-2 py-0.5 rounded-full ${a.pct >= 62 ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">${a.marks}/${a.maxMarks} (${a.pct}%)</span>
+          </div>
+          <div class="font-semibold">${a.question}</div>
+          <ul class="list-disc pl-5 text-xs text-slate-700 dark:text-slate-300 space-y-0.5">
+            ${(a.feedback || []).map(f => `<li>${f}</li>`).join('')}
+          </ul>
+          <div class="text-[11px] text-amber-700 dark:text-amber-300"><strong>Missing Thinkers:</strong> ${(a.missingThinkers || []).join(', ') || 'None'}</div>
+        </div>
+      `).join('');
+    }
 
     /* Boot */
     loadState();
